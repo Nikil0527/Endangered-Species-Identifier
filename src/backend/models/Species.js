@@ -6,6 +6,8 @@ const speciesSchema = new mongoose.Schema({
   scientificName: { type: String },
   conservationStatus: { type: String }, // IUCN code, "EN"
   statusDescription: { type: String },
+  summary: { type: String }, // short Wikipedia description (habitat, appearance, etc.)
+  imageUrl: { type: String }, // Wikipedia thumbnail - URL only, no image bytes stored
   lastChecked: { type: Date, default: Date.now },
 });
 

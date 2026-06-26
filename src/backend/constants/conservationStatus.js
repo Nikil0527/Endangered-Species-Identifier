@@ -1,12 +1,44 @@
-// IUCN Red List category codes mapped to display labels and badge colors,
-// shared shape used by both the API response and the client UI
+// IUCN Red List category codes mapped to display labels, badge colors, and a
+// short description - sent to the client as part of the API response
 export const CONSERVATION_STATUS = {
-  EX: { label: "Extinct", color: "#000000" },
-  EW: { label: "Extinct in the Wild", color: "#3f3f3f" },
-  CR: { label: "Critically Endangered", color: "#d32f2f" },
-  EN: { label: "Endangered", color: "#f57c00" },
-  VU: { label: "Vulnerable", color: "#fbc02d" },
-  NT: { label: "Near Threatened", color: "#afb42b" },
-  LC: { label: "Least Concern", color: "#388e3c" },
-  DD: { label: "Data Deficient", color: "#757575" },
+  EX: {
+    label: "Extinct",
+    color: "#000000",
+    description: "No known individuals remaining.",
+  },
+  EW: {
+    label: "Extinct in the Wild",
+    color: "#3f3f3f",
+    description: "Survives only in captivity or outside its natural range.",
+  },
+  CR: {
+    label: "Critically Endangered",
+    color: "#d32f2f",
+    description: "Facing an extremely high risk of extinction in the wild.",
+  },
+  EN: {
+    label: "Endangered",
+    color: "#f57c00",
+    description: "Facing a very high risk of extinction in the wild.",
+  },
+  VU: {
+    label: "Vulnerable",
+    color: "#fbc02d",
+    description: "Facing a high risk of extinction in the wild.",
+  },
+  NT: {
+    label: "Near Threatened",
+    color: "#afb42b",
+    description: "Likely to become endangered in the near future.",
+  },
+  LC: {
+    label: "Least Concern",
+    color: "#388e3c",
+    description: "Widespread and abundant; lowest level of concern.",
+  },
+  DD: {
+    label: "Data Deficient",
+    color: "#757575",
+    description: "Not enough data to assess extinction risk.",
+  },
 };
