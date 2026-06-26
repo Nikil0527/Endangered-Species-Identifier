@@ -1,0 +1,26 @@
+// maps common Vision labels to genus/species, since the IUCN v4 API only accepts
+// scientific names - covers commonly-photographed animals for this demo's scope
+export const SPECIES_NAME_MAP = {
+  tiger: { genus: "Panthera", species: "tigris" },
+  lion: { genus: "Panthera", species: "leo" },
+  leopard: { genus: "Panthera", species: "pardus" },
+  jaguar: { genus: "Panthera", species: "onca" },
+  cheetah: { genus: "Acinonyx", species: "jubatus" },
+  elephant: { genus: "Loxodonta", species: "africana" },
+  panda: { genus: "Ailuropoda", species: "melanoleuca" },
+  gorilla: { genus: "Gorilla", species: "beringei" },
+  chimpanzee: { genus: "Pan", species: "troglodytes" },
+  orangutan: { genus: "Pongo", species: "pygmaeus" },
+  rhinoceros: { genus: "Diceros", species: "bicornis" },
+  polarbear: { genus: "Ursus", species: "maritimus" },
+  wolf: { genus: "Canis", species: "lupus" },
+  giraffe: { genus: "Giraffa", species: "camelopardalis" },
+  koala: { genus: "Phascolarctos", species: "cinereus" },
+  seaturtle: { genus: "Chelonia", species: "mydas" },
+  redeyedtreefrog: { genus: "Agalychnis", species: "callidryas" },
+  frog: { genus: "Agalychnis", species: "callidryas" },
+  hammerheadshark: { genus: "Sphyrna", species: "mokarran" },
+  shark: { genus: "Sphyrna", species: "mokarran" },
+  bluewhale: { genus: "Balaenoptera", species: "musculus" },
+  whale: { genus: "Balaenoptera", species: "musculus" },
+};
