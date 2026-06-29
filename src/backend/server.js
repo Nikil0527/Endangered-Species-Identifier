@@ -5,6 +5,8 @@ import express from "express";
 import cors from "cors";
 import { connectDB } from "./config/db.js";
 import identifyRouter from "./routes/identify.js";
+import speciesRouter from "./routes/species.js";
+import wikiRouter from "./routes/wiki.js";
 
 // some Windows/network setups break Node's SRV lookup for mongodb+srv:// URIs;
 // pointing at public DNS resolvers fixes it without changing the connection string
@@ -15,6 +17,8 @@ app.use(cors());
 app.use(express.json());
 
 app.use("/api/identify", identifyRouter);
+app.use("/api/species", speciesRouter);
+app.use("/api/wiki", wikiRouter);
 
 const PORT = process.env.PORT || 5000;
 

@@ -16,7 +16,7 @@ export default function ResultCarousel({ results }) {
 
   return (
     <div>
-      <ResultCard result={results[index]} />
+      <ResultCard key={results[index].scientificName} result={results[index]} />
       {results.length > 1 && (
         <div className="carousel-nav">
           <button onClick={goPrev}>&larr; Prev</button>

@@ -1,20 +1,31 @@
 import { useState } from "react";
 import ImageUpload from "./components/ImageUpload.jsx";
 import ResultCarousel from "./components/ResultCarousel.jsx";
+import SuggestionPicker from "./components/SuggestionPicker.jsx";
+import SpeciesGallery from "./components/SpeciesGallery.jsx";
+import EndangeredWiki from "./components/EndangeredWiki.jsx";
+import AboutTab from "./components/AboutTab.jsx";
+import LeafIcon from "./components/LeafIcon.jsx";
+import MonsteraIcon from "./components/MonsteraIcon.jsx";
+import JungleScene from "./components/JungleScene.jsx";
 import { identifySpecies } from "./api.js";
 
 export default function App() {
   const [results, setResults] = useState([]);
+  const [suggestions, setSuggestions] = useState([]);
   const [error, setError] = useState(null);
   const [loading, setLoading] = useState(false);
+  const [view, setView] = useState("identify");
 
   async function handleSubmit(file) {
     setLoading(true);
     setError(null);
     setResults([]);
+    setSuggestions([]);
     try {
       const data = await identifySpecies(file);
       setResults(data.results);
+      setSuggestions(data.suggestions ?? []);
     } catch (err) {
       setError(err.response?.data?.error ?? "Something went wrong");
     } finally {
@@ -22,18 +33,81 @@ export default function App() {
     }
   }
 
+  function handleSuggestionSelect(suggestion) {
+    setResults([suggestion]);
+    setSuggestions([]);
+  }
+
+  function handleSuggestionDismiss() {
+    setSuggestions([]);
+  }
+
   return (
-    <main>
-      <div className="app-header">
-        <h1>Endangered Species Identifier</h1>
-        <p className="app-subtitle">
-          Upload a photo to identify the species and check its conservation status
-        </p>
-      </div>
-      <ImageUpload onSubmit={handleSubmit} loading={loading} />
-      {error && <p className="error-message">{error}</p>}
-      {/* keyed by result set so the carousel resets to the first card on a new search */}
-      <ResultCarousel key={results.map((r) => r.scientificName).join(",")} results={results} />
-    </main>
+    <>
+      <JungleScene side="left" />
+      <JungleScene side="right" />
+      <main>
+        <div className="app-header">
+          <div className="header-leaves">
+            <LeafIcon className="leaf leaf-left" />
+            <h1>Endangered Species Identifier</h1>
+            <LeafIcon className="leaf leaf-right" />
+          </div>
+          <p className="app-subtitle">
+            Upload a photo to identify the species and check its conservation status
+          </p>
+        </div>
+
+        <div className="view-tabs">
+          <button
+            className={view === "identify" ? "tab-active" : ""}
+            onClick={() => setView("identify")}
+          >
+            Identify
+          </button>
+          <button
+            className={view === "gallery" ? "tab-active" : ""}
+            onClick={() => setView("gallery")}
+          >
+            Recent Discoveries
+          </button>
+          <button
+            className={view === "wiki" ? "tab-active" : ""}
+            onClick={() => setView("wiki")}
+          >
+            Endangered Species Wiki
+          </button>
+          <button
+            className={view === "about" ? "tab-active" : ""}
+            onClick={() => setView("about")}
+          >
+            About
+          </button>
+        </div>
+
+        {view === "identify" && (
+          <>
+            <div className="upload-wrapper">
+              <MonsteraIcon className="corner-monstera corner-monstera-left" />
+              <ImageUpload onSubmit={handleSubmit} loading={loading} />
+              <MonsteraIcon className="corner-monstera corner-monstera-right" />
+            </div>
+            {error && <p className="error-message">{error}</p>}
+            {suggestions.length > 0 && (
+              <SuggestionPicker
+                suggestions={suggestions}
+                onSelect={handleSuggestionSelect}
+                onDismiss={handleSuggestionDismiss}
+              />
+            )}
+            {/* keyed by result set so the carousel resets to the first card on a new search */}
+            <ResultCarousel key={results.map((r) => r.scientificName).join(",")} results={results} />
+          </>
+        )}
+        {view === "gallery" && <SpeciesGallery />}
+        {view === "wiki" && <EndangeredWiki />}
+        {view === "about" && <AboutTab />}
+      </main>
+    </>
   );
 }

@@ -41,4 +41,12 @@ export const CONSERVATION_STATUS = {
     color: "#757575",
     description: "Not enough data to assess extinction risk.",
   },
+  NE: {
+    label: "Not Evaluated",
+    color: "#9e9e9e",
+    description: "Has not yet been assessed by the IUCN Red List.",
+  },
 };
+
+// lower number = more threatened - used to sort the Wiki browse tab by severity
+export const SEVERITY_RANK = { EX: 0, EW: 1, CR: 2, EN: 3, VU: 4, NT: 5, LC: 6, DD: 7, NE: 8 };

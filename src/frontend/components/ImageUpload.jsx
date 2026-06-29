@@ -3,12 +3,22 @@ import { useState } from "react";
 export default function ImageUpload({ onSubmit, loading }) {
   const [file, setFile] = useState(null);
   const [previewUrl, setPreviewUrl] = useState(null);
+  const [isDragging, setIsDragging] = useState(false);
 
-  function handleFileChange(e) {
-    const selected = e.target.files[0];
-    if (!selected) return;
+  function selectFile(selected) {
+    if (!selected || !selected.type.startsWith("image/")) return;
     setFile(selected);
     setPreviewUrl(URL.createObjectURL(selected));
+  }
+
+  function handleFileChange(e) {
+    selectFile(e.target.files[0]);
+  }
+
+  function handleDrop(e) {
+    e.preventDefault();
+    setIsDragging(false);
+    selectFile(e.dataTransfer.files[0]);
   }
 
   function handleSubmit(e) {
@@ -18,12 +28,33 @@ export default function ImageUpload({ onSubmit, loading }) {
 
   return (
     <form onSubmit={handleSubmit}>
-      <input type="file" accept="image/*" onChange={handleFileChange} />
-      {previewUrl && (
-        <img src={previewUrl} alt="preview" style={{ maxWidth: "300px" }} />
-      )}
+      <label
+        className={`dropzone${isDragging ? " dropzone-active" : ""}`}
+        onDragOver={(e) => {
+          e.preventDefault();
+          setIsDragging(true);
+        }}
+        onDragLeave={() => setIsDragging(false)}
+        onDrop={handleDrop}
+      >
+        <input type="file" accept="image/*" onChange={handleFileChange} hidden />
+        {previewUrl ? (
+          <img src={previewUrl} alt="preview" />
+        ) : (
+          <span className="dropzone-text">
+            Drag a photo here, or click to choose a file
+          </span>
+        )}
+      </label>
       <button type="submit" disabled={!file || loading}>
-        {loading ? "Identifying..." : "Identify"}
+        {loading ? (
+          <>
+            <span className="spinner" aria-hidden="true" />
+            Identifying...
+          </>
+        ) : (
+          "Identify"
+        )}
       </button>
     </form>
   );

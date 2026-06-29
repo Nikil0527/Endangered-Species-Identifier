@@ -7,35 +7,32 @@ Web app that can identify animals in user-uploaded photos and reports their real
 
 ## What it does
 - Upload or take a photo of an animal
-- The app detects the species in the image
-- Returns the animal's common/scientific name, IUCN Red List conservation status (e.g., Endangered, Vulnerable, Least Concern), and supporting details
-- Caches lookups so repeat species are returned instantly
+- The app detects the species in the image, cross-referencing every label Vision detects for more accurate matches
+- Verifies every confident match is actually an animal (via IUCN's real taxonomic data) before showing it, not just a plausible-sounding name
+- Returns the animal's common/scientific name, IUCN Red List conservation status, population trend, habitat, behavior, size, and diet
+- Shows an interactive map of real IUCN-reported country presence, plus the species' official range map
+- When no single species can be confidently identified, offers real species suggestions to pick from instead of guessing
+- Lets you download any result as an image
+- Includes a "Recent Discoveries" gallery and an "Endangered Species Wiki" to browse real IUCN species lists by conservation status or region
+- Caches lookups so repeat species are returned instantly (Utilizes MongoDB efficiently to reaccess data)
 
 ## Tech Stack
 **Frontend**
 - React (Vite)
 - Axios (API)
+- React Leaflet + Leaflet — interactive species range maps
+- html2canvas — downloadable result cards
 
 **Backend**
 - Node.js + Express
-- Multer for in-memory image upload handling (no images are stored on disk)
+- Multer for in-memory image upload handling
+- world-countries — real country centroid coordinates for the range map
 
 **Database**
-- MongoDB (Atlas) with Mongoose — used as a cache for species/conservation lookups
+- MongoDB (Atlas) with Mongoose — used as a cache for species/conservation/taxonomy lookups
 
 **External APIs**
 - Google Cloud Vision API — image label/object detection to identify species in photos
-- IUCN Red List API — conservation status and species details
-
-## Setup
-1. `npm install` in both `src/frontend` and `src/backend`
-2. Create `src/backend/.env` with:
-   ```
-   PORT=5000
-   MONGODB_URI=your_mongodb_atlas_connection_string
-   GOOGLE_APPLICATION_CREDENTIALS=./google-credentials.json
-   IUCN_API_TOKEN=your_iucn_red_list_api_token
-   ```
-3. Place your Google Cloud service account key at `src/backend/google-credentials.json`
-4. Run `npm run dev` in `src/backend` (port 5000)
-5. Run `npm run dev` in `src/frontend` (Vite dev server, proxies `/api` to the backend)
+- Wikidata — resolves common names to scientific names, and finds real candidate species when only a group can be identified
+- Wikipedia — species summaries, photos, and habitat/behavior/size/diet details
+- IUCN Red List API — conservation status, population trend, country-level range data, and taxonomic kingdom verification

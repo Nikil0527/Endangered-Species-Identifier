@@ -11,3 +11,31 @@ export async function identifySpecies(imageFile) {
 
   return response.data;
 }
+
+// fetches species already resolved into the backend's cache, most recent first
+export async function getRecentSpecies() {
+  const response = await axios.get("/api/species");
+  return response.data;
+}
+
+export async function clearRecentSpecies() {
+  await axios.delete("/api/species");
+}
+
+// browses real IUCN species lists by conservation category or region, a small
+// batch at a time - pass the previous response's nextOffset to load more
+export async function getSpeciesWiki({ category, region, sort, offset }) {
+  const params = {};
+  if (category) params.category = category;
+  if (region) params.region = region;
+  if (sort) params.sort = sort;
+  if (offset) params.offset = offset;
+
+  const response = await axios.get("/api/wiki", { params });
+  return response.data;
+}
+
+export async function getWikiRegions() {
+  const response = await axios.get("/api/wiki/regions");
+  return response.data;
+}
