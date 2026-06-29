@@ -9,8 +9,12 @@ import speciesRouter from "./routes/species.js";
 import wikiRouter from "./routes/wiki.js";
 
 // some Windows/network setups break Node's SRV lookup for mongodb+srv:// URIs;
-// pointing at public DNS resolvers fixes it without changing the connection string
-dns.setServers(["8.8.8.8", "1.1.1.1"]);
+// pointing at public DNS resolvers fixes it without changing the connection string.
+// Linux hosts (Render, etc.) resolve SRV records fine natively, and forcing public
+// DNS there can route to Atlas shard hosts that fail the TLS handshake instead
+if (process.platform === "win32") {
+  dns.setServers(["8.8.8.8", "1.1.1.1"]);
+}
 
 const app = express();
 app.use(cors());

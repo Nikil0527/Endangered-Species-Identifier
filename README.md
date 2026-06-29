@@ -1,9 +1,9 @@
 # Endangered Species Identifier
 
+Web app that can identify animals in user-uploaded photos and reports their real-world species information and conservation status
+
 ## Status
 On and off progress since creating the repository, pushing occasional updates/improvements as needed
-
-Web app that can identify animals in user-uploaded photos and reports their real-world species information and conservation status
 
 ## What it does
 - Upload or take a photo of an animal
