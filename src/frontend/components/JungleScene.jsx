@@ -1,5 +1,3 @@
-// purely decorative background scene (trees, a small lake, a couple of animal
-// silhouettes) - simple flat shapes, not meant to be detailed or interactive
 function PalmTree({ x, y, scale = 1 }) {
   return (
     <g transform={`translate(${x} ${y}) scale(${scale})`}>
@@ -86,7 +84,6 @@ export default function JungleScene({ side }) {
       preserveAspectRatio="xMidYMid slice"
       aria-hidden="true"
     >
-      {/* ground strip */}
       <rect x="0" y="850" width="220" height="50" fill="#173d1a" />
 
       {isLeft ? (
@@ -101,7 +98,6 @@ export default function JungleScene({ side }) {
         <>
           <PalmTree x={170} y={220} scale={1} />
           <PalmTree x={60} y={380} scale={0.9} />
-          {/* small lake */}
           <ellipse cx="110" cy="600" rx="95" ry="55" fill="#4a90b8" opacity="0.55" />
           <ellipse cx="110" cy="600" rx="70" ry="38" fill="#5ea8cf" opacity="0.5" />
           <Frog x={70} y={580} />

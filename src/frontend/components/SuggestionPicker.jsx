@@ -1,6 +1,3 @@
-// shown when Vision/Wikidata couldn't confidently pin one exact species - the
-// user picks a broader group guess to view (or none at all) rather than the
-// app silently forcing a guess
 export default function SuggestionPicker({ suggestions, onSelect, onDismiss }) {
   return (
     <div className="suggestion-picker">

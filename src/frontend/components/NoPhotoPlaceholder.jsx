@@ -1,5 +1,3 @@
-// shown when neither Wikipedia nor Wikidata has a real photo for a species -
-// an honest "no photo" placeholder rather than a fabricated/stock image
 export default function NoPhotoPlaceholder() {
   return (
     <div className="no-photo-placeholder">

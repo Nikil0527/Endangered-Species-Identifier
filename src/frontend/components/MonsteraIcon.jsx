@@ -1,4 +1,3 @@
-// inline vector monstera leaf, in the spirit of the tropical illustration style requested
 export default function MonsteraIcon({ className }) {
   return (
     <svg className={className} viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">

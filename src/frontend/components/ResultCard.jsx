@@ -20,8 +20,7 @@ export default function ResultCard({ result }) {
       link.href = canvas.toDataURL("image/png");
       link.click();
     } catch {
-      // map tiles loaded from a different origin can occasionally block capture -
-      // not worth surfacing an error for what's just a convenience download
+      // cross-origin map tiles can occasionally block capture; not worth surfacing for a convenience download
     } finally {
       setDownloading(false);
     }

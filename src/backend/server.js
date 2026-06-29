@@ -8,10 +8,7 @@ import identifyRouter from "./routes/identify.js";
 import speciesRouter from "./routes/species.js";
 import wikiRouter from "./routes/wiki.js";
 
-// some Windows/network setups break Node's SRV lookup for mongodb+srv:// URIs;
-// pointing at public DNS resolvers fixes it without changing the connection string.
-// Linux hosts (Render, etc.) resolve SRV records fine natively, and forcing public
-// DNS there can route to Atlas shard hosts that fail the TLS handshake instead
+// Windows-only: fixes SRV lookup for mongodb+srv:// URIs, but breaks Atlas TLS on Linux if applied there
 if (process.platform === "win32") {
   dns.setServers(["8.8.8.8", "1.1.1.1"]);
 }
@@ -26,7 +23,6 @@ app.use("/api/wiki", wikiRouter);
 
 const PORT = process.env.PORT || 5000;
 
-// connect to the DB before accepting traffic so requests never hit a dead connection
 connectDB().then(() => {
   app.listen(PORT, () => console.log(`Server running on port ${PORT}`));
 });

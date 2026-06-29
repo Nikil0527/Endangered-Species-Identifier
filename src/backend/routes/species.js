@@ -4,11 +4,7 @@ import { CONSERVATION_STATUS } from "../constants/conservationStatus.js";
 
 const router = express.Router();
 
-// lists species already resolved into the cache, most recent first - reuses
-// data already stored rather than hitting Vision/Wikidata/IUCN again.
-// different Vision labels (e.g. "brown bear", "grizzly bear") can cache to the
-// same scientificName, so this groups by scientificName and counts occurrences
-// instead of showing duplicate cards for the same animal
+// different Vision labels (e.g. "brown bear", "grizzly bear") can cache to the same scientificName, so group by it to avoid duplicate cards
 router.get("/", async (req, res) => {
   try {
     const grouped = await Species.aggregate([
@@ -54,7 +50,7 @@ router.get("/", async (req, res) => {
       sightings: s.sightings,
     }));
 
-    // shuffled so the tab looks different each visit instead of always the same order
+    // shuffled so the tab looks different each visit
     for (let i = results.length - 1; i > 0; i--) {
       const j = Math.floor(Math.random() * (i + 1));
       [results[i], results[j]] = [results[j], results[i]];

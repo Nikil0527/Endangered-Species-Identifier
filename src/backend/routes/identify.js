@@ -10,14 +10,9 @@ const router = express.Router();
 // memory storage only — uploaded photos are never written to disk
 const upload = multer({ storage: multer.memoryStorage() });
 
-// below this, Vision's own confidence in a label is too low to treat an exact
-// species match as a confirmed identification, even though Wikidata resolved it
+// below this, Vision's confidence is too low to treat a resolved match as confirmed
 const CONFIDENCE_THRESHOLD = 0.85;
 
-// Vision usually returns several labels per image (color, texture, pose, etc.
-// alongside the animal itself) - if any OTHER label it independently detected
-// matches a candidate suggestion's own name, that's real corroborating evidence
-// from the same image, not just a guess from one ambiguous label alone
 function rankByCorroboration(candidates, otherLabels) {
   return [...candidates].sort((a, b) => {
     const aMatch = otherLabels.has(a.commonName.toLowerCase()) ? 1 : 0;
@@ -26,10 +21,6 @@ function rankByCorroboration(candidates, otherLabels) {
   });
 }
 
-// resolves one Vision label to either a confident species match, or a list of
-// real-species suggestions to offer the user a choice from - never a guess.
-// `otherLabels` is every other label Vision detected in the same image, used
-// to cross-reference and prioritize suggestions that Vision itself corroborated
 async function resolveDetection(detection, otherLabels) {
   const commonName = detection.commonName.toLowerCase();
 
@@ -47,8 +38,6 @@ async function resolveDetection(detection, otherLabels) {
   }
 
   if (scientificName && !meetsConfidenceBar) {
-    // a real species match exists, but Vision wasn't confident enough to commit to
-    // it - offer it alongside sibling species from the same genus as alternatives
     const genus = scientificName.split(" ")[0];
     const primary = await resolveExactSpecies(commonName, scientificName, false);
     const siblings = rankByCorroboration(
@@ -65,15 +54,11 @@ async function resolveDetection(detection, otherLabels) {
     return { suggestions: resolved };
   }
 
-  // cheap gate before the expensive group-suggestion lookup: only bother for
-  // labels that actually read as biological (skips colors, body parts, etc. -
-  // e.g. "Blue", "Wing", "Wildlife" - which would otherwise each burn ~15
-  // wasted requests and risk rate-limiting genuinely useful labels in the batch)
+  // cheap gate before the expensive group lookup: skip non-biological labels (e.g. "Blue", "Wing") to avoid wasted/rate-limited requests
   const summary = await getSpeciesSummary(detection.commonName);
   if (!summary || !isTaxonomicDescription(summary.description)) return {};
 
-  // no exact species match at all - see if real species exist within whatever
-  // group this label refers to (e.g. "Macaw" -> specific macaw species)
+  // no exact match - check for real species within this label's group (e.g. "Macaw" -> specific macaw species)
   const groupCandidates = rankByCorroboration(
     await getGroupSuggestions(detection.commonName, { limit: 3 }),
     otherLabels
@@ -102,8 +87,7 @@ router.post("/", upload.single("image"), async (req, res) => {
 
     const allLabels = new Set(detections.map((d) => d.commonName.toLowerCase()));
 
-    // resolved sequentially (not Promise.all) to avoid bursting external APIs'
-    // rate limits when a single image yields many candidate labels
+    // resolved sequentially (not Promise.all) to avoid bursting external API rate limits
     const seen = new Set();
     const resolvedLabels = []; // labels already covered, for the substring check below
     const confidentResults = [];
@@ -111,9 +95,7 @@ router.post("/", upload.single("image"), async (req, res) => {
     for (const detection of detections) {
       const label = detection.commonName.toLowerCase();
 
-      // skip labels that are a more/less specific variant of an already-resolved
-      // label (e.g. "tree frog" vs "red-eyed tree frog") - these are almost always
-      // the same physical animal described at different specificity, not two animals
+      // skip more/less specific variants of an already-resolved label (e.g. "tree frog" vs "red-eyed tree frog")
       const isNestedVariant = resolvedLabels.some(
         (kept) => kept.includes(label) || label.includes(kept)
       );
@@ -136,15 +118,10 @@ router.post("/", upload.single("image"), async (req, res) => {
       }
     }
 
-    // a confident species-level match exists - show only that, not the broader
-    // group-level guesses (e.g. don't show "Frog"/"Amphibian" alongside the
-    // already-identified "Red-eyed tree frog" for the same animal)
     if (confidentResults.length) {
       return res.json({ results: confidentResults });
     }
 
-    // no confident match, but real species candidates exist for the user to pick
-    // from (or confirm none apply) rather than the app guessing on its own
     if (suggestions.length) {
       return res.json({ results: [], suggestions: suggestions.slice(0, 4) });
     }

@@ -4,24 +4,19 @@ import { getSpeciesSummary, getEnrichedDetails } from "./wikipediaService.js";
 import { getGoogleImageUrl } from "./googleImageService.js";
 import { CONSERVATION_STATUS } from "../constants/conservationStatus.js";
 
-// fetches/creates the cached, fully-enriched record for one real, already-identified
-// species - shared by routes/identify.js (resolving a Vision label) and
-// routes/wiki.js (resolving a species already known by name from the IUCN browse list)
+// shared by routes/identify.js (Vision label) and routes/wiki.js (IUCN browse list) to resolve/cache one species
 export async function resolveExactSpecies(commonName, scientificName, confident, knownStatus, source = "identify") {
   const cached = await Species.findOne({ commonName });
   if (cached) return cached;
 
-  // these hit separate APIs (Wikipedia, IUCN, Wikipedia again) and don't depend
-  // on each other - running them in parallel instead of sequentially is the
-  // difference between ~3 round trips and ~1
+  // independent APIs - run in parallel instead of ~3 sequential round trips
   const [summary, assessment, enriched] = await Promise.all([
     getSpeciesSummary(scientificName),
     getAssessmentDetails(scientificName),
     getEnrichedDetails(scientificName),
   ]);
 
-  // Wikipedia's lead photo, then Wikidata's recorded image, then Google Images
-  // as a last resort - only reached when neither real-data source has a photo
+  // fallback order: Wikipedia lead photo -> Wikidata image -> Google Images
   const imageUrl =
     summary?.imageUrl ?? enriched.fallbackImageUrl ?? (await getGoogleImageUrl(scientificName));
 

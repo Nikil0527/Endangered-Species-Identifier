@@ -2,8 +2,6 @@ import fetch from "node-fetch";
 import TaxonValidation from "../models/TaxonValidation.js";
 import { getCachedKingdom } from "./iucnService.js";
 
-// fetches one entity's P225 claim and validates it's a real two-word binomial
-// (genus + species) - some Wikidata items have malformed/single-word values
 async function getValidTaxonName(entityId) {
   const entityRes = await fetch(
     `https://www.wikidata.org/wiki/Special:EntityData/${entityId}.json`
@@ -15,8 +13,6 @@ async function getValidTaxonName(entityId) {
   return taxonName?.trim().split(" ").length === 2 ? taxonName : null;
 }
 
-// finds Wikidata entities whose label or alias exactly matches commonName -
-// shared by getScientificName (species-level) and getGroupSuggestions (any rank)
 async function findExactMatches(commonName) {
   const searchRes = await fetch(
     `https://www.wikidata.org/w/api.php?action=wbsearchentities&search=${encodeURIComponent(
@@ -26,9 +22,7 @@ async function findExactMatches(commonName) {
   if (!searchRes.ok) return [];
   const search = await searchRes.json();
 
-  // species entities are often labeled with their scientific name (e.g. "Ursus arctos"),
-  // with the common name stored as an alias - match.text reflects whichever one
-  // the search actually matched, label or alias, so check that instead of item.label
+  // check match.text (label or alias), not item.label, since species are often labeled by scientific name
   return (
     search.search?.filter(
       (item) => item.match?.text.toLowerCase() === commonName.toLowerCase()
@@ -36,11 +30,8 @@ async function findExactMatches(commonName) {
   );
 }
 
-// resolves a common name (from Vision) to a scientific taxon name via Wikidata,
-// replacing a hardcoded species list with a live, comprehensive lookup.
-// Verifies the match is actually an animal via IUCN's kingdom data before
-// accepting it - Wikidata aliases can be misleading (e.g. "Grass" is registered
-// as slang for Cannabis sativa, which is a real, validly-binomial PLANT)
+// resolves a Vision common name to a scientific name via Wikidata, verified against IUCN's
+// kingdom data since aliases can mislead (e.g. "Grass" = slang for Cannabis sativa, a real plant)
 export async function getScientificName(commonName) {
   try {
     const exactMatches = await findExactMatches(commonName);
@@ -51,10 +42,7 @@ export async function getScientificName(commonName) {
       if ((await getCachedKingdom(taxonName)) === "ANIMALIA") return taxonName;
     }
 
-    // tried a "genus shares word root" fallback for cases like "Okapi" -> "Okapia
-    // johnstoni", but it can't reliably tell a real Latin binomial apart from an
-    // English phrase of the same shape (e.g. "Snouted cobra" also fits) - removed
-    // rather than risk a confidently wrong species; some valid names stay unresolved
+    // no reliable "genus shares word root" fallback exists (can't tell Latin binomials from phrases like "Snouted cobra")
     return null;
   } catch {
     return null;
@@ -75,10 +63,7 @@ async function getCategoryMembers(categoryTitle) {
     .filter((title) => !title.startsWith("Category:"));
 }
 
-// validates one Wikipedia title against Wikidata (real living single species?),
-// caching the result permanently - the validation outcome for a given title
-// never changes, and re-checking the same candidates on every lookup is what
-// was hitting Wikidata's rate limit (429 after ~8 rapid requests in a burst)
+// permanent cache: validation outcome never changes, avoids re-hitting Wikidata's rate limit
 async function validateCandidate(title) {
   const cached = await TaxonValidation.findOne({ title });
   if (cached) return cached.valid ? { rateLimited: false, taxonName: cached.scientificName } : { rateLimited: false, taxonName: null };
@@ -97,24 +82,16 @@ async function validateCandidate(title) {
   const taxonName = entity?.claims?.P225?.[0]?.mainsnak?.datavalue?.value;
   const description = entity?.descriptions?.en?.value ?? "";
 
-  // Q7432 = Wikidata's "species" rank - only accept a real, validated single species.
-  // Skip extinct/fossil species (e.g. "extinct species of zebra") - a suggestion
-  // should be a plausible match for a living animal in a photo, not a fossil relative
+  // Q7432 = Wikidata's "species" rank; exclude extinct/fossil since suggestions are for living animals
   let valid = rank === "Q7432" && !!taxonName && !/\b(extinct|fossil)\b/i.test(description);
-  // a Wikipedia category can include non-animal members (e.g. a plant sharing a
-  // common-name root with the searched group) - confirm via IUCN before accepting
+  // confirm via IUCN, since a Wikipedia category can include non-animal members
   if (valid && (await getCachedKingdom(taxonName)) !== "ANIMALIA") valid = false;
 
   await TaxonValidation.create({ title, valid, scientificName: valid ? taxonName : undefined });
   return { rateLimited: false, taxonName: valid ? taxonName : null };
 }
 
-// when a label only matches a group rather than one species (e.g. "Macaw" has no
-// single scientific name - Wikidata's own graph often lacks usable taxonomy links
-// for these informal/colloquial group items, so this instead uses Wikipedia's
-// category listings to find candidate pages, then validates each one against
-// Wikidata to confirm it's actually one real species before accepting it -
-// real species end up as picks the user can choose from, never a guessed answer
+// for group labels with no single scientific name (e.g. "Macaw"): finds candidates via Wikipedia category, validates each against Wikidata
 export async function getGroupSuggestions(commonName, { limit = 3, exclude = [] } = {}) {
   try {
     const candidates = [
@@ -131,9 +108,7 @@ export async function getGroupSuggestions(commonName, { limit = 3, exclude = [] 
       await new Promise((r) => setTimeout(r, 150)); // avoid bursting Wikidata's rate limit
 
       const { rateLimited, taxonName } = await validateCandidate(title);
-      // stop rather than keep hitting a rate-limited API - whatever's already
-      // found is still returned, instead of wastefully failing through the rest
-      if (rateLimited) break;
+      if (rateLimited) break; // stop rather than keep hitting a rate-limited API; return what's found so far
       if (!taxonName || exclude.includes(taxonName) || seen.has(taxonName)) continue;
 
       seen.add(taxonName);

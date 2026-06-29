@@ -1,5 +1,3 @@
-// IUCN Red List category codes mapped to display labels, badge colors, and a
-// short description - sent to the client as part of the API response
 export const CONSERVATION_STATUS = {
   EX: {
     label: "Extinct",
@@ -48,5 +46,5 @@ export const CONSERVATION_STATUS = {
   },
 };
 
-// lower number = more threatened - used to sort the Wiki browse tab by severity
+// lower number = more threatened
 export const SEVERITY_RANK = { EX: 0, EW: 1, CR: 2, EN: 3, VU: 4, NT: 5, LC: 6, DD: 7, NE: 8 };

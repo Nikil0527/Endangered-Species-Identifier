@@ -1,7 +1,6 @@
 import { MapContainer, TileLayer, CircleMarker, Popup } from "react-leaflet";
 
-// plots real IUCN-reported country presence (not invented locations) - green
-// for current range, gray for historical/extinct-in-that-country presence
+// green = current range, gray = historical/extinct-in-that-country presence
 export default function SpeciesRangeMap({ countries }) {
   if (!countries?.length) return null;
 

@@ -12,8 +12,7 @@ const CATEGORIES = [
   { code: "LC", label: "Least Concern" },
 ];
 
-// regions are approximated by one representative country each (IUCN's API has
-// no continent-level endpoint) - kept in sync with src/backend/constants/regions.js
+// regions approximated by one representative country each (no continent-level IUCN endpoint); kept in sync with constants/regions.js
 const REGIONS = ["North America", "South America", "Europe", "Africa", "Asia", "Oceania"];
 
 export default function EndangeredWiki() {
@@ -32,14 +31,12 @@ export default function EndangeredWiki() {
   const [error, setError] = useState(null);
   const [selected, setSelected] = useState(null);
 
-  // gallery view has no sort control, so it always uses the natural alphabetical order
+  // gallery view always uses alphabetical order
   const effectiveSort = viewMode === "gallery" ? "alpha" : sort;
   const filterParams =
     browseBy === "category" ? { category, sort: effectiveSort } : { region, sort: effectiveSort };
 
-  // a batch can legitimately come back empty (that stretch of the list is all
-  // plants, or all missing photos) while there's still more to scan - auto-continue
-  // a few times, surfacing progress so a multi-second wait doesn't look frozen
+  // a batch can come back empty (all plants/no photos) while more remains - retry a few times
   async function loadBatch(startOffset) {
     let offset = startOffset;
     let collected = [];
@@ -56,7 +53,6 @@ export default function EndangeredWiki() {
     return { results: collected, nextOffset: lastData.nextOffset, hasMore: lastData.hasMore };
   }
 
-  // a fresh filter/sort/view selection starts over from the beginning
   useEffect(() => {
     setLoading(true);
     setError(null);

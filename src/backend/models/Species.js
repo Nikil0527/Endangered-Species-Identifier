@@ -22,8 +22,7 @@ const speciesSchema = new mongoose.Schema({
       latlng: [Number],
     },
   ],
-  // true = exact species-level match via Wikidata; false = generic group-level
-  // guess (e.g. "Frog") only resolved via the Wikipedia fallback, not a confirmed ID
+  // false = generic group-level guess (e.g. "Frog") via Wikipedia fallback, not a confirmed ID
   confident: { type: Boolean, default: true },
   source: { type: String, enum: ["identify", "wiki"], default: "identify" },
   lastChecked: { type: Date, default: Date.now },

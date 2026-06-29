@@ -2,9 +2,6 @@
 
 Web app that can identify animals in user-uploaded photos and reports their real-world species information and conservation status
 
-## Access
-https://endangered-species-identifier.vercel.app
-
 ## Status
 On and off progress since creating the repository, pushing occasional updates/improvements as needed
 

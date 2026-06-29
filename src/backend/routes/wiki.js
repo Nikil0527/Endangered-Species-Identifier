@@ -14,8 +14,6 @@ const MAX_EXTENSIONS_PER_REQUEST = 3; // bounds worst-case response time on a ne
 const KINGDOM_CHECK_BATCH_SIZE = 6; // small parallel batches for the cheap kingdom check only
 const ENRICHMENT_CONCURRENCY = 8; // most walks are cache hits (no external calls), so this can be generous
 
-// raw category/region lists rarely change - caching them in memory avoids
-// re-fetching the same IUCN pages on every repeat request
 const assessmentsCache = new Map();
 const CACHE_TTL_MS = 30 * 60 * 1000;
 
@@ -36,9 +34,6 @@ async function fetchAssessments(category, region) {
   return all;
 }
 
-// scans forward through the raw (sorted) list from where this index left off,
-// appending any confirmed animals to its permanent, plant-free animals list -
-// once an entry has been classified, it's never scanned again on future visits
 async function extendIndex(index, sortedList) {
   const start = index.scanPosition;
   const end = Math.min(start + SCAN_STEP, sortedList.length);
@@ -62,11 +57,7 @@ async function extendIndex(index, sortedList) {
   await index.save();
 }
 
-// browse real IUCN species lists by conservation category or by region (one
-// representative country per region - see constants/regions.js). A persistent,
-// animal-only index (AnimalIndex) is built incrementally per category/region/sort
-// combination - plants are classified once and permanently skipped on every
-// future visit, instead of being re-scanned past on every single request.
+// browses IUCN lists by category/region; AnimalIndex is built incrementally per combination so plants are skipped permanently after first classification
 router.get("/", async (req, res) => {
   try {
     const { category, region, sort = "alpha" } = req.query;
@@ -103,9 +94,7 @@ router.get("/", async (req, res) => {
     let cursor = offset;
     let extensions = 0;
 
-    // walk the animal-only index from `offset`, resolving each one and keeping
-    // only those with a real photo - extend the index (scan more raw candidates)
-    // whenever the walk catches up to what's been discovered so far
+    // walk the index from `offset`, extending it (scanning more raw candidates) when caught up
     while (results.length < BATCH_SIZE) {
       if (cursor >= index.animals.length) {
         if (index.exhausted || extensions >= MAX_EXTENSIONS_PER_REQUEST) break;

@@ -4,8 +4,6 @@ import TaxonKingdom from "../models/TaxonKingdom.js";
 
 const CENTROID_BY_CODE = new Map(countries.map((c) => [c.cca2, c.latlng]));
 
-// shared by getConservationStatus and getTaxonInfo - one taxon lookup gives both
-// the latest assessment and the real taxonomic kingdom (ANIMALIA, PLANTAE, etc.)
 async function fetchTaxon(scientificName) {
   const [genus, species] = scientificName.split(" ");
   if (!genus || !species) return null;
@@ -23,8 +21,6 @@ async function fetchTaxon(scientificName) {
   return { taxon: data.taxon, latestAssessment };
 }
 
-// queries IUCN v4 by genus/species, which requires a scientific name -
-// scientificName must already be resolved (e.g. via wikidataService)
 export async function getConservationStatus(scientificName) {
   const result = await fetchTaxon(scientificName);
   if (!result) return null;
@@ -35,10 +31,7 @@ export async function getConservationStatus(scientificName) {
   };
 }
 
-// population trend + real country-level presence data from IUCN's fuller
-// per-assessment endpoint (the basic taxon lookup doesn't include these) -
-// countries are matched to real centroid coordinates (world-countries package),
-// not invented ones, so the map this powers only plots places IUCN actually lists
+// fuller per-assessment endpoint for trend + country presence; centroids from world-countries, not invented
 export async function getAssessmentDetails(scientificName) {
   const result = await fetchTaxon(scientificName);
   if (!result) return null;
@@ -67,9 +60,6 @@ export async function getAssessmentDetails(scientificName) {
   };
 }
 
-// real taxonomic kingdom (e.g. "ANIMALIA", "PLANTAE", "FUNGI") straight from
-// IUCN's own data - used to filter the Wiki browse tab to animals only,
-// since IUCN's category/country lists otherwise mix in plants and fungi
 export async function getTaxonInfo(scientificName) {
   const result = await fetchTaxon(scientificName);
   if (!result) return null;
@@ -81,11 +71,7 @@ export async function getTaxonInfo(scientificName) {
   };
 }
 
-// kingdom never changes for a species, so this is cached permanently - avoids
-// re-spending IUCN's strictly rate-limited API re-classifying the same species
-// every time it's encountered again. Shared by routes/wiki.js (category/region
-// browsing) and wikidataService.js (verifying a confident match is actually an
-// animal, not a plant that happens to share a slang/common name - e.g. "Grass")
+// permanent cache: kingdom never changes, avoids re-hitting rate-limited IUCN API
 export async function getCachedKingdom(scientificName) {
   const cached = await TaxonKingdom.findOne({ scientificName });
   if (cached) return cached.kingdom;
@@ -97,8 +83,6 @@ export async function getCachedKingdom(scientificName) {
   return taxonInfo.kingdom;
 }
 
-// lists real species assessments in one IUCN Red List category (e.g. all
-// Critically Endangered species), 100 per page - powers the Wiki browse tab
 export async function getSpeciesByCategory(categoryCode, page = 1) {
   const response = await fetch(
     `https://api.iucnredlist.org/api/v4/red_list_categories/${categoryCode}?page=${page}`,
@@ -115,9 +99,7 @@ export async function getSpeciesByCategory(categoryCode, page = 1) {
     }));
 }
 
-// lists real species assessments found in one country - IUCN's API has no
-// continent-level endpoint, so "regions" are approximated by one representative
-// country each (see constants/regions.js)
+// IUCN has no continent-level endpoint, so "regions" are one representative country each (constants/regions.js)
 export async function getSpeciesByCountry(countryCode, page = 1) {
   const response = await fetch(
     `https://api.iucnredlist.org/api/v4/countries/${countryCode}?page=${page}`,

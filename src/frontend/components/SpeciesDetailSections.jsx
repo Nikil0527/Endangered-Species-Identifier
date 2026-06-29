@@ -1,7 +1,5 @@
 import SpeciesRangeMap from "./SpeciesRangeMap.jsx";
 
-// shared "rich details" layout used by both the main result card and the gallery
-// popup - isolates real data into labeled sections instead of one bio paragraph
 export default function SpeciesDetailSections({
   scientificName,
   summary,

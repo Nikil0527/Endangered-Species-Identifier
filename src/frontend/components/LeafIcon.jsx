@@ -1,4 +1,3 @@
-// inline vector leaf used as a decorative accent - no external image files
 export default function LeafIcon({ className }) {
   return (
     <svg className={className} viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">

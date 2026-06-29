@@ -1,23 +1,15 @@
 import fetch from "node-fetch";
 
-// real taxonomic Wikipedia pages describe themselves this way ("Genus of snakes",
-// "Family of insects", "Herbivorous mammal") - generic/non-animal pages (e.g. "Snout"
-// -> "extended part of an animal's mouth", "Blue" -> a color) merely mention an
-// animal-class word in passing, so checking for the word alone isn't enough.
-// Used as a cheap gate before the expensive group-suggestion lookup in
-// routes/identify.js, so non-biological Vision labels (colors, body parts, etc.)
-// don't each burn ~15 wasted requests trying to find species suggestions for them
+// cheap gate before the expensive group-suggestion lookup, so non-biological labels don't burn wasted requests
 export function isTaxonomicDescription(description) {
   if (!description) return false;
   const desc = description.toLowerCase();
 
-  // "genus of snakes", "family of insects", "order of amphibians", "group of birds..."
   if (/\b(species|genus|family|order|class|clade|taxon|group) of\b/.test(desc)) {
     return true;
   }
 
-  // "herbivorous mammal", "large bird" - the class noun is the head/last word, not
-  // just mentioned via "of a mammal" (which is excluded by the " of " check below)
+  // class noun must be the head/last word (e.g. "large bird"), not just mentioned via "of a mammal"
   if (
     !desc.includes(" of ") &&
     /\b(mammal|bird|insect|reptile|amphibian|fish|arachnid|crustacean|mollusk)s?$/.test(desc)
@@ -25,9 +17,7 @@ export function isTaxonomicDescription(description) {
     return true;
   }
 
-  // "striped animal in the equid family", "creature in the cat genus" - requires
-  // both an animal-ish word and a rank word together, to avoid false positives
-  // like "instrument in the violin family"
+  // requires both an animal-ish word and a rank word together, avoiding "instrument in the violin family"
   if (
     /\b(animal|creature|species)\b/.test(desc) &&
     /\b(family|order|genus|class|clade)\b/.test(desc)
@@ -38,8 +28,6 @@ export function isTaxonomicDescription(description) {
   return false;
 }
 
-// fetches a short descriptive summary + photo for a species, since Vision/IUCN
-// only provide identification and status, not habitat/diet/appearance detail
 export async function getSpeciesSummary(name) {
   try {
     const res = await fetch(
@@ -61,9 +49,7 @@ export async function getSpeciesSummary(name) {
   }
 }
 
-// removes every [[File:...]]/[[Image:...]] block, correctly handling brackets
-// nested inside the caption (e.g. "[[File:x.jpg|alt=...|seen in [[Russia]]]]") -
-// a regex can't track nesting depth, so this walks the string manually
+// manually walks bracket depth to strip [[File:...]] blocks, since regex can't track nesting (e.g. captions with nested [[links]])
 function removeImageEmbeds(text) {
   const FILE_START = /\[\[(File|Image):/gi;
   let result = "";
@@ -92,16 +78,12 @@ function removeImageEmbeds(text) {
   return result;
 }
 
-// strips common wikitext markup ([[links]], <ref> citations, {{templates}}, bold/italic,
-// headers) down to plain readable text - good enough for displaying real article
-// content without pulling in a full wikitext-parsing library
+// strips wikitext markup down to plain readable text without a full parsing library
 function cleanWikitext(text) {
   return removeImageEmbeds(text)
     .replace(/<ref[^>]*\/>/g, "")
     .replace(/<ref[^>]*>[\s\S]*?<\/ref>/g, "")
-    // {{cvt|10|cm}} / {{cvt|200|-|260|kg}} / {{convert|300|kg|lb}} encode real
-    // measurements as template params - convert to plain "10 cm" / "200-260 kg"
-    // before the generic template stripper below would delete them entirely
+    // convert {{cvt|10|cm}}-style measurement templates to plain text before the generic stripper deletes them
     .replace(/\{\{c(?:vt|onvert)\|([\d.]+)\|[-–]\|([\d.]+)\|(\w+)[^}]*\}\}/gi, "$1-$2 $3")
     .replace(/\{\{c(?:vt|onvert)\|([\d.]+)\|(\w+)[^}]*\}\}/gi, "$1 $2")
     .replace(/\{\{[^{}]*\}\}/g, "")
@@ -123,9 +105,7 @@ const DIET_SECTION = /diet|hunting|feeding|food/i;
 const SIZE_UNIT = /\b\d+(\.\d+)?\s?(cm|mm|kg|g|grams?|kilograms?|lbs?|pounds?|ft|feet|in|inches|m)\b/i;
 const SIZE_CONTEXT =
   /\b(weigh\w*|weight|length|long|tall|height|mass|head-to-body|shoulder|reach(es|ed)?|grows?|measures?|averages?|span|snout-to-vent|wingspan)\b/i;
-// a sentence with a unit alone often refers to a body part (claw/fur length), not
-// overall body size - exclude those even if they happen to also match SIZE_CONTEXT
-// (e.g. "claws ... can reach 10 cm long" matches "long" but isn't body size)
+// excludes body-part measurements (e.g. "claws ... 10 cm long") that would otherwise match SIZE_CONTEXT
 const BODY_PART_EXCLUDE =
   /\b(claws?|teeth|tooth|tails?|ears?|furs?|hairs?|paws?|noses?|tongues?|horns?|fins?|whiskers?|wings?|beaks?|feathers?)\b/i;
 const DIET_PATTERN = /\b(eats?|feeds? on|prey|diet|carnivor\w*|herbivor\w*|omnivor\w*|hunts?|forages?|consumes?)\b/i;
@@ -141,8 +121,6 @@ function splitSentences(text) {
     .filter(Boolean);
 }
 
-// pulls just 1-2 sentences matching a predicate out of a longer text, rather than
-// showing the whole section - keeps the "size"/"diet" facts short, as requested
 function extractFacts(text, predicate, max = 2) {
   if (!text) return null;
   const matches = splitSentences(text).filter(predicate).slice(0, max);
@@ -192,22 +170,13 @@ async function getRangeMapUrl(canonicalTitle, claims) {
   return resolveCommonsFileUrl(fileName);
 }
 
-// fallback photo source for species whose Wikipedia article lacks a lead image
-// (the REST summary's thumbnail) but still has a Wikidata-recorded image (P18) -
-// real data either way, never a placeholder/fabricated photo
 async function getFallbackImageUrl(claims) {
   const fileName = claims?.P18?.[0]?.mainsnak?.datavalue?.value;
   return resolveCommonsFileUrl(fileName);
 }
 
-// pulls real "Habitat/Distribution" and "Behaviour/Ecology" sections from the full
-// Wikipedia article (not just the lead summary), plus a real range map image (via
-// Wikidata's P181) if one exists - returns null fields rather than guessing/fabricating
-// when the article genuinely doesn't have that section/map.
-//
-// many species pages are titled by common name (e.g. "Panthera tigris" redirects to
-// "Tiger"), so the canonical title is resolved once up front and reused for every
-// subsequent call - otherwise each API independently fails to follow the redirect
+// pulls Habitat/Behaviour sections + range map from the full article; canonical title is
+// resolved once up front since species pages are often titled by common name (redirects)
 export async function getEnrichedDetails(scientificName) {
   const empty = {
     habitat: null,
@@ -247,8 +216,6 @@ export async function getEnrichedDetails(scientificName) {
         getFallbackImageUrl(claims),
       ]);
 
-    // "size"/"diet" are a couple of fact-bearing sentences pulled out of the fuller
-    // sections above, not a separate fetch - keeps these short, as requested
     const size = extractFacts(description, isSizeSentence) ?? extractFacts(behavior, isSizeSentence);
     const diet = extractFacts(dietSectionText ?? behavior, isDietSentence);
 

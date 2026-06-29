@@ -1,6 +1,4 @@
-// one-off seed script: run with `node scripts/seedFeaturedAnimals.js` from src/backend.
-// Populates Recent Discoveries with a few well-known animals (full details included)
-// so the tab isn't empty before anyone uploads a photo. Re-run anytime after clearing.
+// one-off seed: `node scripts/seedFeaturedAnimals.js` from src/backend - populates Recent Discoveries so it isn't empty before first upload
 import "dotenv/config";
 import dns from "dns";
 import mongoose from "mongoose";
