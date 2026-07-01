@@ -1,4 +1,3 @@
-// must run first: visionService reads GOOGLE_APPLICATION_CREDENTIALS at import time
 import "dotenv/config";
 import dns from "dns";
 import express from "express";
@@ -8,7 +7,7 @@ import identifyRouter from "./routes/identify.js";
 import speciesRouter from "./routes/species.js";
 import wikiRouter from "./routes/wiki.js";
 
-// Windows-only: fixes SRV lookup for mongodb+srv:// URIs, but breaks Atlas TLS on Linux if applied there
+// Windows only — breaks Atlas TLS on Linux if applied there
 if (process.platform === "win32") {
   dns.setServers(["8.8.8.8", "1.1.1.1"]);
 }

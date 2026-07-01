@@ -27,11 +27,10 @@ export async function getConservationStatus(scientificName) {
 
   return {
     scientificName: result.taxon.scientific_name,
-    conservationStatus: result.latestAssessment.red_list_category_code, // e.g. "EN"
+    conservationStatus: result.latestAssessment.red_list_category_code,
   };
 }
 
-// fuller per-assessment endpoint for trend + country presence; centroids from world-countries, not invented
 export async function getAssessmentDetails(scientificName) {
   const result = await fetchTaxon(scientificName);
   if (!result) return null;
@@ -50,7 +49,7 @@ export async function getAssessmentDetails(scientificName) {
       presence: loc.presence,
       latlng: CENTROID_BY_CODE.get(loc.code) ?? null,
     }))
-    .filter((c) => c.latlng); // drop subnational codes (e.g. "CHN-SX") with no country-level centroid
+    .filter((c) => c.latlng); // drop subnational codes with no centroid
 
   return {
     scientificName: result.taxon.scientific_name,
@@ -71,7 +70,6 @@ export async function getTaxonInfo(scientificName) {
   };
 }
 
-// permanent cache: kingdom never changes, avoids re-hitting rate-limited IUCN API
 export async function getCachedKingdom(scientificName) {
   const cached = await TaxonKingdom.findOne({ scientificName });
   if (cached) return cached.kingdom;
@@ -99,7 +97,6 @@ export async function getSpeciesByCategory(categoryCode, page = 1) {
     }));
 }
 
-// IUCN has no continent-level endpoint, so "regions" are one representative country each (constants/regions.js)
 export async function getSpeciesByCountry(countryCode, page = 1) {
   const response = await fetch(
     `https://api.iucnredlist.org/api/v4/countries/${countryCode}?page=${page}`,

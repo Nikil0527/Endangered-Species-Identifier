@@ -1,6 +1,6 @@
 import mongoose from "mongoose";
 
-// per category/region key cache of found animals, so repeat browsing never re-scans past plants
+// animal-only index per category/region, built incrementally so plants are never re-scanned
 const animalIndexSchema = new mongoose.Schema({
   key: { type: String, required: true, unique: true },
   animals: [

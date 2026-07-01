@@ -12,7 +12,7 @@ const CATEGORIES = [
   { code: "LC", label: "Least Concern" },
 ];
 
-// regions approximated by one representative country each (no continent-level IUCN endpoint); kept in sync with constants/regions.js
+// kept in sync with constants/regions.js
 const REGIONS = ["North America", "South America", "Europe", "Africa", "Asia", "Oceania"];
 
 export default function EndangeredWiki() {
@@ -31,12 +31,11 @@ export default function EndangeredWiki() {
   const [error, setError] = useState(null);
   const [selected, setSelected] = useState(null);
 
-  // gallery view always uses alphabetical order
   const effectiveSort = viewMode === "gallery" ? "alpha" : sort;
   const filterParams =
     browseBy === "category" ? { category, sort: effectiveSort } : { region, sort: effectiveSort };
 
-  // a batch can come back empty (all plants/no photos) while more remains - retry a few times
+  // retries if a batch comes back empty but more results remain
   async function loadBatch(startOffset) {
     let offset = startOffset;
     let collected = [];

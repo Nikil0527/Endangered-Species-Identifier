@@ -22,7 +22,7 @@ async function findExactMatches(commonName) {
   if (!searchRes.ok) return [];
   const search = await searchRes.json();
 
-  // check match.text (label or alias), not item.label, since species are often labeled by scientific name
+  // match.text reflects the actual matched label or alias, not always item.label
   return (
     search.search?.filter(
       (item) => item.match?.text.toLowerCase() === commonName.toLowerCase()
@@ -30,8 +30,7 @@ async function findExactMatches(commonName) {
   );
 }
 
-// resolves a Vision common name to a scientific name via Wikidata, verified against IUCN's
-// kingdom data since aliases can mislead (e.g. "Grass" = slang for Cannabis sativa, a real plant)
+// verifies match is an animal via IUCN kingdom check since Wikidata aliases can be misleading
 export async function getScientificName(commonName) {
   try {
     const exactMatches = await findExactMatches(commonName);
@@ -42,7 +41,6 @@ export async function getScientificName(commonName) {
       if ((await getCachedKingdom(taxonName)) === "ANIMALIA") return taxonName;
     }
 
-    // no reliable "genus shares word root" fallback exists (can't tell Latin binomials from phrases like "Snouted cobra")
     return null;
   } catch {
     return null;
@@ -63,7 +61,6 @@ async function getCategoryMembers(categoryTitle) {
     .filter((title) => !title.startsWith("Category:"));
 }
 
-// permanent cache: validation outcome never changes, avoids re-hitting Wikidata's rate limit
 async function validateCandidate(title) {
   const cached = await TaxonValidation.findOne({ title });
   if (cached) return cached.valid ? { rateLimited: false, taxonName: cached.scientificName } : { rateLimited: false, taxonName: null };
@@ -82,16 +79,15 @@ async function validateCandidate(title) {
   const taxonName = entity?.claims?.P225?.[0]?.mainsnak?.datavalue?.value;
   const description = entity?.descriptions?.en?.value ?? "";
 
-  // Q7432 = Wikidata's "species" rank; exclude extinct/fossil since suggestions are for living animals
+  // Q7432 is Wikidata's species rank; also exclude extinct/fossil entries
   let valid = rank === "Q7432" && !!taxonName && !/\b(extinct|fossil)\b/i.test(description);
-  // confirm via IUCN, since a Wikipedia category can include non-animal members
   if (valid && (await getCachedKingdom(taxonName)) !== "ANIMALIA") valid = false;
 
   await TaxonValidation.create({ title, valid, scientificName: valid ? taxonName : undefined });
   return { rateLimited: false, taxonName: valid ? taxonName : null };
 }
 
-// for group labels with no single scientific name (e.g. "Macaw"): finds candidates via Wikipedia category, validates each against Wikidata
+// finds species candidates for a group label via Wikipedia categories, validated against Wikidata
 export async function getGroupSuggestions(commonName, { limit = 3, exclude = [] } = {}) {
   try {
     const candidates = [
@@ -101,14 +97,14 @@ export async function getGroupSuggestions(commonName, { limit = 3, exclude = [] 
 
     const seen = new Set();
     const results = [];
-    const MAX_CHECKS = 15; // bounds worst-case request volume for one ambiguous label
+    const MAX_CHECKS = 15;
 
     for (const title of candidates.slice(0, MAX_CHECKS)) {
       if (results.length >= limit) break;
-      await new Promise((r) => setTimeout(r, 150)); // avoid bursting Wikidata's rate limit
+      await new Promise((r) => setTimeout(r, 150));
 
       const { rateLimited, taxonName } = await validateCandidate(title);
-      if (rateLimited) break; // stop rather than keep hitting a rate-limited API; return what's found so far
+      if (rateLimited) break;
       if (!taxonName || exclude.includes(taxonName) || seen.has(taxonName)) continue;
 
       seen.add(taxonName);

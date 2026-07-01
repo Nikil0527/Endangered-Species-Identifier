@@ -7,12 +7,12 @@ import { SEVERITY_RANK } from "../constants/conservationStatus.js";
 
 const router = express.Router();
 
-const BATCH_SIZE = 6; // small batch per request, loaded via "Load More" rather than all at once
-const MAX_PAGES_TO_SCAN = 3; // IUCN strictly rate-limits (429 after a burst) - kept conservative
-const SCAN_STEP = 50; // how many raw candidates one index-extension pass may scan past
-const MAX_EXTENSIONS_PER_REQUEST = 3; // bounds worst-case response time on a never-browsed list
-const KINGDOM_CHECK_BATCH_SIZE = 6; // small parallel batches for the cheap kingdom check only
-const ENRICHMENT_CONCURRENCY = 8; // most walks are cache hits (no external calls), so this can be generous
+const BATCH_SIZE = 6;
+const MAX_PAGES_TO_SCAN = 3;
+const SCAN_STEP = 50;
+const MAX_EXTENSIONS_PER_REQUEST = 3;
+const KINGDOM_CHECK_BATCH_SIZE = 6;
+const ENRICHMENT_CONCURRENCY = 8;
 
 const assessmentsCache = new Map();
 const CACHE_TTL_MS = 30 * 60 * 1000;
@@ -57,7 +57,6 @@ async function extendIndex(index, sortedList) {
   await index.save();
 }
 
-// browses IUCN lists by category/region; AnimalIndex is built incrementally per combination so plants are skipped permanently after first classification
 router.get("/", async (req, res) => {
   try {
     const { category, region, sort = "alpha" } = req.query;
@@ -83,7 +82,7 @@ router.get("/", async (req, res) => {
       if (sort === "least-threatened") {
         return (SEVERITY_RANK[b.conservationStatus] ?? 9) - (SEVERITY_RANK[a.conservationStatus] ?? 9);
       }
-      return a.scientificName.localeCompare(b.scientificName); // alphabetical
+      return a.scientificName.localeCompare(b.scientificName);
     });
 
     const indexKey = `${category ?? region}:${sort}`;
@@ -94,7 +93,6 @@ router.get("/", async (req, res) => {
     let cursor = offset;
     let extensions = 0;
 
-    // walk the index from `offset`, extending it (scanning more raw candidates) when caught up
     while (results.length < BATCH_SIZE) {
       if (cursor >= index.animals.length) {
         if (index.exhausted || extensions >= MAX_EXTENSIONS_PER_REQUEST) break;

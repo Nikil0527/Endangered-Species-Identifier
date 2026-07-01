@@ -1,6 +1,6 @@
 import fetch from "node-fetch";
 
-// cheap gate before the expensive group-suggestion lookup, so non-biological labels don't burn wasted requests
+// filters out non-biological Vision labels before the more expensive group lookup
 export function isTaxonomicDescription(description) {
   if (!description) return false;
   const desc = description.toLowerCase();
@@ -9,7 +9,7 @@ export function isTaxonomicDescription(description) {
     return true;
   }
 
-  // class noun must be the head/last word (e.g. "large bird"), not just mentioned via "of a mammal"
+  // class noun must be the last word, not just mentioned in passing
   if (
     !desc.includes(" of ") &&
     /\b(mammal|bird|insect|reptile|amphibian|fish|arachnid|crustacean|mollusk)s?$/.test(desc)
@@ -17,7 +17,7 @@ export function isTaxonomicDescription(description) {
     return true;
   }
 
-  // requires both an animal-ish word and a rank word together, avoiding "instrument in the violin family"
+  // requires both an animal word and a rank word to avoid false positives
   if (
     /\b(animal|creature|species)\b/.test(desc) &&
     /\b(family|order|genus|class|clade)\b/.test(desc)
@@ -49,7 +49,7 @@ export async function getSpeciesSummary(name) {
   }
 }
 
-// manually walks bracket depth to strip [[File:...]] blocks, since regex can't track nesting (e.g. captions with nested [[links]])
+// walks bracket depth manually since regex can't handle nested brackets
 function removeImageEmbeds(text) {
   const FILE_START = /\[\[(File|Image):/gi;
   let result = "";
@@ -78,21 +78,21 @@ function removeImageEmbeds(text) {
   return result;
 }
 
-// strips wikitext markup down to plain readable text without a full parsing library
+// strips wikitext markup to plain text
 function cleanWikitext(text) {
   return removeImageEmbeds(text)
     .replace(/<ref[^>]*\/>/g, "")
     .replace(/<ref[^>]*>[\s\S]*?<\/ref>/g, "")
-    // convert {{cvt|10|cm}}-style measurement templates to plain text before the generic stripper deletes them
+    // convert measurement templates before the generic stripper removes them
     .replace(/\{\{c(?:vt|onvert)\|([\d.]+)\|[-–]\|([\d.]+)\|(\w+)[^}]*\}\}/gi, "$1-$2 $3")
     .replace(/\{\{c(?:vt|onvert)\|([\d.]+)\|(\w+)[^}]*\}\}/gi, "$1 $2")
     .replace(/\{\{[^{}]*\}\}/g, "")
-    .replace(/\{\{[^{}]*\}\}/g, "") // run twice to catch one level of nesting
-    .replace(/\[\[([^\]]*)\]\]/g, (_, inner) => inner.split("|").pop()) // [[a|b|display]] -> display
+    .replace(/\{\{[^{}]*\}\}/g, "") // second pass catches one level of nesting
+    .replace(/\[\[([^\]]*)\]\]/g, (_, inner) => inner.split("|").pop())
     .replace(/'''([^']*)'''/g, "$1")
     .replace(/''([^']*)''/g, "$1")
     .replace(/==+\s*[^=]+\s*==+/g, "")
-    .replace(/\[\[|\]\]/g, "") // any leftover unmatched brackets
+    .replace(/\[\[|\]\]/g, "")
     .replace(/\n{2,}/g, "\n\n")
     .trim();
 }
@@ -105,7 +105,7 @@ const DIET_SECTION = /diet|hunting|feeding|food/i;
 const SIZE_UNIT = /\b\d+(\.\d+)?\s?(cm|mm|kg|g|grams?|kilograms?|lbs?|pounds?|ft|feet|in|inches|m)\b/i;
 const SIZE_CONTEXT =
   /\b(weigh\w*|weight|length|long|tall|height|mass|head-to-body|shoulder|reach(es|ed)?|grows?|measures?|averages?|span|snout-to-vent|wingspan)\b/i;
-// excludes body-part measurements (e.g. "claws ... 10 cm long") that would otherwise match SIZE_CONTEXT
+// excludes body-part measurements that would otherwise match SIZE_CONTEXT
 const BODY_PART_EXCLUDE =
   /\b(claws?|teeth|tooth|tails?|ears?|furs?|hairs?|paws?|noses?|tongues?|horns?|fins?|whiskers?|wings?|beaks?|feathers?)\b/i;
 const DIET_PATTERN = /\b(eats?|feeds? on|prey|diet|carnivor\w*|herbivor\w*|omnivor\w*|hunts?|forages?|consumes?)\b/i;

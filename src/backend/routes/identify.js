@@ -7,10 +7,8 @@ import { getSpeciesSummary, isTaxonomicDescription } from "../services/wikipedia
 import { resolveExactSpecies, toEntry } from "../services/speciesResolver.js";
 
 const router = express.Router();
-// memory storage only — uploaded photos are never written to disk
 const upload = multer({ storage: multer.memoryStorage() });
 
-// below this, Vision's confidence is too low to treat a resolved match as confirmed
 const CONFIDENCE_THRESHOLD = 0.85;
 
 function rankByCorroboration(candidates, otherLabels) {
@@ -54,11 +52,10 @@ async function resolveDetection(detection, otherLabels) {
     return { suggestions: resolved };
   }
 
-  // cheap gate before the expensive group lookup: skip non-biological labels (e.g. "Blue", "Wing") to avoid wasted/rate-limited requests
+  // skip non-biological labels before the more expensive group lookup
   const summary = await getSpeciesSummary(detection.commonName);
   if (!summary || !isTaxonomicDescription(summary.description)) return {};
 
-  // no exact match - check for real species within this label's group (e.g. "Macaw" -> specific macaw species)
   const groupCandidates = rankByCorroboration(
     await getGroupSuggestions(detection.commonName, { limit: 3 }),
     otherLabels
@@ -85,17 +82,27 @@ router.post("/", upload.single("image"), async (req, res) => {
       return res.status(404).json({ error: "No animal detected in image" });
     }
 
+    const HUMAN_LABELS = new Set([
+      "person", "human", "man", "woman", "boy", "girl", "child", "baby",
+      "face", "people", "crowd", "selfie", "portrait", "human body",
+      "human face", "forehead", "skin", "nose", "mouth", "eye",
+    ]);
+    const topLabels = detections.slice(0, 5).map((d) => d.commonName.toLowerCase());
+    if (topLabels.some((l) => HUMAN_LABELS.has(l))) {
+      return res.status(400).json({ error: "This tool identifies animal species — no animal detected in this image" });
+    }
+
     const allLabels = new Set(detections.map((d) => d.commonName.toLowerCase()));
 
-    // resolved sequentially (not Promise.all) to avoid bursting external API rate limits
+    // sequential to avoid rate limiting external APIs
     const seen = new Set();
-    const resolvedLabels = []; // labels already covered, for the substring check below
+    const resolvedLabels = [];
     const confidentResults = [];
     const suggestions = [];
     for (const detection of detections) {
       const label = detection.commonName.toLowerCase();
 
-      // skip more/less specific variants of an already-resolved label (e.g. "tree frog" vs "red-eyed tree frog")
+      // skip labels that are substrings of an already-resolved one
       const isNestedVariant = resolvedLabels.some(
         (kept) => kept.includes(label) || label.includes(kept)
       );

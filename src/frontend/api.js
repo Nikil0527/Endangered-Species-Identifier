@@ -1,6 +1,5 @@
 import axios from "axios";
 
-// dev uses Vite's relative "/api" proxy; prod sets VITE_API_URL to the real backend host
 const API_BASE_URL = import.meta.env.VITE_API_URL ?? "";
 
 export async function identifySpecies(imageFile) {
@@ -23,7 +22,6 @@ export async function clearRecentSpecies() {
   await axios.delete(`${API_BASE_URL}/api/species`);
 }
 
-// pass the previous response's nextOffset to load the next batch
 export async function getSpeciesWiki({ category, region, sort, offset }) {
   const params = {};
   if (category) params.category = category;
