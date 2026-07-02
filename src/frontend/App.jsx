@@ -9,6 +9,7 @@ import LeafIcon from "./components/LeafIcon.jsx";
 import MonsteraIcon from "./components/MonsteraIcon.jsx";
 import JungleScene from "./components/JungleScene.jsx";
 import { identifySpecies } from "./api.js";
+import SkeletonCard from "./components/SkeletonCard.jsx";
 
 export default function App() {
   const [results, setResults] = useState([]);
@@ -100,8 +101,8 @@ export default function App() {
                 onDismiss={handleSuggestionDismiss}
               />
             )}
-            {/* keyed by result set so the carousel resets to the first card on a new search */}
-            <ResultCarousel key={results.map((r) => r.scientificName).join(",")} results={results} />
+            {loading && <SkeletonCard variant="result" />}
+            {!loading && <ResultCarousel key={results.map((r) => r.scientificName).join(",")} results={results} />}
           </>
         )}
         {view === "gallery" && <SpeciesGallery />}

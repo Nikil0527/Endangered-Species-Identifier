@@ -39,8 +39,11 @@ export default function ResultCard({ result }) {
       </p>
       {status && (
         <>
-          {/* inline background color doubles as the status severity indicator */}
-          <span className="status-badge" style={{ backgroundColor: status.color }}>
+          <span
+            className="status-badge"
+            style={{ backgroundColor: status.color }}
+            data-tooltip={status.description}
+          >
             {status.label}
           </span>
           <p className="status-description">{status.description}</p>
@@ -58,12 +61,20 @@ export default function ResultCard({ result }) {
         countries={result.countries}
       />
       {typeof result.confidence === "number" && (
-        <p className="confidence">
+        <p
+          className="confidence"
+          data-tooltip="How confident Google Vision was in detecting this label"
+        >
           {result.detectedLabel && `Detected as "${result.detectedLabel}" — `}
           {Math.round(result.confidence * 100)}% confidence
         </p>
       )}
-      <button className="download-button" onClick={handleDownload} disabled={downloading}>
+      <button
+        className="download-button"
+        onClick={handleDownload}
+        disabled={downloading}
+        data-tooltip="Save this result card as a PNG image"
+      >
         {downloading ? "Saving..." : "Download as Image"}
       </button>
     </div>

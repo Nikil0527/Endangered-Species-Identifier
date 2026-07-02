@@ -3,6 +3,7 @@ import { getSpeciesWiki } from "../api.js";
 import ResultCard from "./ResultCard.jsx";
 import SpeciesDetailModal from "./SpeciesDetailModal.jsx";
 import NoPhotoPlaceholder from "./NoPhotoPlaceholder.jsx";
+import SkeletonCard from "./SkeletonCard.jsx";
 
 const CATEGORIES = [
   { code: "CR", label: "Critically Endangered" },
@@ -162,7 +163,11 @@ export default function EndangeredWiki() {
         </p>
       )}
 
-      {loading && <p className="gallery-empty">{scanStatus ?? "Loading species..."}</p>}
+      {loading && (
+        <div className="gallery-grid">
+          {Array.from({ length: 6 }).map((_, i) => <SkeletonCard key={i} />)}
+        </div>
+      )}
       {error && <p className="error-message">{error}</p>}
       {!loading && !error && !species.length && !hasMore && (
         <p className="gallery-empty">No species found for this selection.</p>
@@ -179,7 +184,11 @@ export default function EndangeredWiki() {
                   <em>{s.scientificName}</em>
                 </p>
                 {s.statusInfo && (
-                  <span className="status-badge" style={{ backgroundColor: s.statusInfo.color }}>
+                  <span
+                    className="status-badge"
+                    style={{ backgroundColor: s.statusInfo.color }}
+                    data-tooltip={s.statusInfo.description}
+                  >
                     {s.statusInfo.label}
                   </span>
                 )}
