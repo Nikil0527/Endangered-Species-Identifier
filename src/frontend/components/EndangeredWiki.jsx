@@ -4,6 +4,7 @@ import ResultCard from "./ResultCard.jsx";
 import SpeciesDetailModal from "./SpeciesDetailModal.jsx";
 import NoPhotoPlaceholder from "./NoPhotoPlaceholder.jsx";
 import SkeletonCard from "./SkeletonCard.jsx";
+import EmptyState from "./EmptyState.jsx";
 
 const CATEGORIES = [
   { code: "CR", label: "Critically Endangered" },
@@ -65,7 +66,7 @@ export default function EndangeredWiki() {
         setNextOffset(data.nextOffset);
         setHasMore(data.hasMore);
       })
-      .catch(() => setError("Could not load the species wiki"))
+      .catch(() => setError(true))
       .finally(() => setLoading(false));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [viewMode, browseBy, category, region, sort]);
@@ -168,9 +169,9 @@ export default function EndangeredWiki() {
           {Array.from({ length: 6 }).map((_, i) => <SkeletonCard key={i} />)}
         </div>
       )}
-      {error && <p className="error-message">{error}</p>}
+      {error && <EmptyState variant="error" onRetry={() => { setError(null); setSpecies([]); loadBatch(0).then((data) => { setSpecies(data.results); setNextOffset(data.nextOffset); setHasMore(data.hasMore); }).catch(() => setError(true)); }} />}
       {!loading && !error && !species.length && !hasMore && (
-        <p className="gallery-empty">No species found for this selection.</p>
+        <EmptyState variant="wiki" />
       )}
 
       {!loading && viewMode === "list" && species.length > 0 && (

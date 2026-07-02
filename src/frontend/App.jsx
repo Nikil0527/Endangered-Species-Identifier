@@ -93,7 +93,12 @@ export default function App() {
               <ImageUpload onSubmit={handleSubmit} loading={loading} />
               <MonsteraIcon className="corner-monstera corner-monstera-right" />
             </div>
-            {error && <p className="error-message">{error}</p>}
+            {error && (
+              <div className="error-block">
+                <p className="error-message">{error}</p>
+                <button className="retry-button" onClick={() => setError(null)}>Try Again</button>
+              </div>
+            )}
             {suggestions.length > 0 && (
               <SuggestionPicker
                 suggestions={suggestions}

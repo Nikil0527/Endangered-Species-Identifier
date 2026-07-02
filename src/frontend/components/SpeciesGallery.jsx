@@ -3,6 +3,7 @@ import { getRecentSpecies, clearRecentSpecies } from "../api.js";
 import SpeciesDetailModal from "./SpeciesDetailModal.jsx";
 import NoPhotoPlaceholder from "./NoPhotoPlaceholder.jsx";
 import SkeletonCard from "./SkeletonCard.jsx";
+import EmptyState from "./EmptyState.jsx";
 
 export default function SpeciesGallery() {
   const [species, setSpecies] = useState([]);
@@ -10,24 +11,27 @@ export default function SpeciesGallery() {
   const [error, setError] = useState(null);
   const [selected, setSelected] = useState(null);
 
-  useEffect(() => {
+  function load() {
     setLoading(true);
+    setError(null);
     getRecentSpecies()
       .then((data) => setSpecies(data.results))
-      .catch(() => setError("Could not load recent species"))
+      .catch(() => setError(true))
       .finally(() => setLoading(false));
-  }, []);
+  }
+
+  useEffect(() => { load(); }, []);
 
   function handleClear() {
     if (!window.confirm("Clear all recent discoveries? This can't be undone.")) return;
     setSpecies([]);
     clearRecentSpecies().catch(() => {
-      setError("Could not clear recent species");
+      setError(true);
       getRecentSpecies().then((data) => setSpecies(data.results));
     });
   }
 
-  if (error) return <p className="error-message">{error}</p>;
+  if (error) return <EmptyState variant="error" onRetry={load} />;
 
   if (loading) {
     return (
@@ -37,7 +41,7 @@ export default function SpeciesGallery() {
     );
   }
 
-  if (!species.length) return <p className="gallery-empty">No species identified yet — try uploading a photo.</p>;
+  if (!species.length) return <EmptyState variant="gallery" />;
 
   return (
     <>

@@ -776,6 +776,49 @@ button:disabled {
   color: var(--color-text);
 }
 
+/* empty states */
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1rem;
+  padding: 3rem 1rem;
+}
+
+.empty-state-svg {
+  width: 100px;
+  height: 80px;
+  opacity: 0.85;
+}
+
+.empty-state-text {
+  color: #c3d9bd;
+  font-size: 1.05rem;
+  margin: 0;
+  text-align: center;
+}
+
+.error-block {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.retry-button {
+  background: transparent;
+  color: #c3d9bd;
+  border: 1px solid var(--color-border);
+  font-size: 0.9rem;
+  padding: 0.55rem 1.4rem;
+  box-shadow: none;
+}
+
+.retry-button:hover {
+  background: rgba(255, 255, 255, 0.1);
+  transform: none;
+}
+
 /* skeleton loaders */
 @keyframes shimmer {
   from { background-position: -600px 0; }
