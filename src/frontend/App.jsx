@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import ImageUpload from "./components/ImageUpload.jsx";
 import ResultCarousel from "./components/ResultCarousel.jsx";
 import SuggestionPicker from "./components/SuggestionPicker.jsx";
@@ -17,6 +17,16 @@ export default function App() {
   const [error, setError] = useState(null);
   const [loading, setLoading] = useState(false);
   const [view, setView] = useState("identify");
+
+  useEffect(() => {
+    const titles = {
+      identify: "Identify a Species",
+      gallery: "Recent Discoveries",
+      wiki: "Endangered Species Wiki",
+      about: "About",
+    };
+    document.title = `${titles[view]} — Endangered Species Identifier`;
+  }, [view]);
 
   async function handleSubmit(file) {
     setLoading(true);

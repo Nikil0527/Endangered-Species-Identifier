@@ -1,5 +1,4 @@
 import { useRef, useState } from "react";
-import html2canvas from "html2canvas";
 import SpeciesDetailSections from "./SpeciesDetailSections.jsx";
 import NoPhotoPlaceholder from "./NoPhotoPlaceholder.jsx";
 
@@ -14,6 +13,7 @@ export default function ResultCard({ result }) {
   async function handleDownload() {
     setDownloading(true);
     try {
+      const { default: html2canvas } = await import("html2canvas");
       const canvas = await html2canvas(cardRef.current, { useCORS: true });
       const link = document.createElement("a");
       link.download = `${result.commonName.replace(/\s+/g, "-")}.png`;

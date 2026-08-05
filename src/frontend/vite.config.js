@@ -9,4 +9,18 @@ export default defineConfig({
       "/api/": "http://localhost:5000",
     },
   },
+  esbuild: {
+    drop: ["console", "debugger"],
+  },
+  build: {
+    sourcemap: false,
+    rollupOptions: {
+      output: {
+        manualChunks: {
+          react: ["react", "react-dom"],
+          leaflet: ["leaflet", "react-leaflet"],
+        },
+      },
+    },
+  },
 });

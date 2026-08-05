@@ -39,7 +39,7 @@ export default function ImageUpload({ onSubmit, loading }) {
       >
         <input type="file" accept="image/*" onChange={handleFileChange} hidden />
         {previewUrl ? (
-          <img src={previewUrl} alt="preview" />
+          <img src={previewUrl} alt="Selected photo to identify" />
         ) : (
           <span className="dropzone-text">
             Drag a photo here, or click to choose a file

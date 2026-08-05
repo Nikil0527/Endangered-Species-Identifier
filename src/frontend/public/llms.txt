@@ -1,0 +1,22 @@
+# Endangered Species Identifier
+
+> A full-stack web app that identifies an animal species from an uploaded photo and shows its real-world conservation status, habitat, and geographic range.
+
+## What it does
+
+- Upload or drag in a photo of an animal.
+- Google Cloud Vision detects and labels the animal.
+- The label is resolved to a scientific name via Wikidata, validated as an animal against the IUCN Red List.
+- Species detail (conservation status, habitat, diet, population trend, country range) is pulled from the IUCN Red List and Wikipedia APIs.
+- Range data is plotted on an interactive map.
+
+## Tech
+
+- Frontend: React, Vite, React-Leaflet
+- Backend: Node.js, Express
+- Database: MongoDB (cache-first lookups)
+- External APIs: Google Cloud Vision, Wikidata, Wikipedia, IUCN Red List
+
+## Links
+
+- Live app: https://endangered-species-identifier.vercel.app/

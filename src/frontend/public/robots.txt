@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://endangered-species-identifier.vercel.app/sitemap.xml
