@@ -1,5 +1,6 @@
 import express from "express";
 import multer from "multer";
+import rateLimit from "express-rate-limit";
 import Species from "../models/Species.js";
 import { identifyAnimals } from "../services/visionService.js";
 import { getScientificName, getGroupSuggestions } from "../services/wikidataService.js";
@@ -7,7 +8,38 @@ import { getSpeciesSummary, isTaxonomicDescription } from "../services/wikipedia
 import { resolveExactSpecies, toEntry } from "../services/speciesResolver.js";
 
 const router = express.Router();
-const upload = multer({ storage: multer.memoryStorage() });
+
+const MAX_UPLOAD_BYTES = 10 * 1024 * 1024;
+
+const upload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: MAX_UPLOAD_BYTES, files: 1 },
+  fileFilter: (req, file, cb) => {
+    if (file.mimetype.startsWith("image/")) return cb(null, true);
+    cb(new Error("ONLY_IMAGES"));
+  },
+});
+
+function uploadImage(req, res, next) {
+  upload.single("image")(req, res, (err) => {
+    if (!err) return next();
+    if (err.code === "LIMIT_FILE_SIZE") {
+      return res.status(413).json({ error: "Image too large (max 10MB)" });
+    }
+    if (err.message === "ONLY_IMAGES") {
+      return res.status(400).json({ error: "Only image files are allowed" });
+    }
+    return res.status(400).json({ error: "Image upload failed" });
+  });
+}
+
+const identifyLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 30,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: "Too many identification requests — please try again later" },
+});
 
 const CONFIDENCE_THRESHOLD = 0.85;
 
@@ -71,7 +103,7 @@ async function resolveDetection(detection, otherLabels) {
   return { suggestions: resolved };
 }
 
-router.post("/", upload.single("image"), async (req, res) => {
+router.post("/", identifyLimiter, uploadImage, async (req, res) => {
   try {
     if (!req.file) {
       return res.status(400).json({ error: "No image uploaded" });

@@ -7,12 +7,13 @@ import identifyRouter from "./routes/identify.js";
 import speciesRouter from "./routes/species.js";
 import wikiRouter from "./routes/wiki.js";
 
-// Windows only — breaks Atlas TLS on Linux if applied there
+// Windows only
 if (process.platform === "win32") {
   dns.setServers(["8.8.8.8", "1.1.1.1"]);
 }
 
 const app = express();
+app.set("trust proxy", 1);
 app.use(cors());
 app.use(express.json());
 
