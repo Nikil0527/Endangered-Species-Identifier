@@ -4,7 +4,15 @@ import { CONSERVATION_STATUS } from "../constants/conservationStatus.js";
 
 const router = express.Router();
 
-// different Vision labels (e.g. "brown bear", "grizzly bear") can cache to the same scientificName, so group by it to avoid duplicate cards
+function requireAdmin(req, res, next) {
+  const key = process.env.ADMIN_KEY;
+  if (!key || req.get("x-admin-key") !== key) {
+    return res.status(403).json({ error: "Forbidden" });
+  }
+  next();
+}
+
+// different Vision labels can cache to the same scientificName, so group by it to avoid duplicate cards
 router.get("/", async (req, res) => {
   try {
     const grouped = await Species.aggregate([
@@ -63,7 +71,7 @@ router.get("/", async (req, res) => {
   }
 });
 
-router.delete("/", async (req, res) => {
+router.delete("/", requireAdmin, async (req, res) => {
   try {
     await Species.deleteMany({});
     res.json({ success: true });

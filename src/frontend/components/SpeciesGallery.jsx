@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { getRecentSpecies, clearRecentSpecies } from "../api.js";
+import { getRecentSpecies } from "../api.js";
 import SpeciesDetailModal from "./SpeciesDetailModal.jsx";
 import NoPhotoPlaceholder from "./NoPhotoPlaceholder.jsx";
 import SkeletonCard from "./SkeletonCard.jsx";
@@ -22,15 +22,6 @@ export default function SpeciesGallery() {
 
   useEffect(() => { load(); }, []);
 
-  function handleClear() {
-    if (!window.confirm("Clear all recent discoveries? This can't be undone.")) return;
-    setSpecies([]);
-    clearRecentSpecies().catch(() => {
-      setError(true);
-      getRecentSpecies().then((data) => setSpecies(data.results));
-    });
-  }
-
   if (error) return <EmptyState variant="error" onRetry={load} />;
 
   if (loading) {
@@ -45,11 +36,6 @@ export default function SpeciesGallery() {
 
   return (
     <>
-      <div className="gallery-toolbar">
-        <button className="clear-button" onClick={handleClear}>
-          Clear Discoveries
-        </button>
-      </div>
       <div className="gallery-grid">
         {species.map((s) => (
           <button
